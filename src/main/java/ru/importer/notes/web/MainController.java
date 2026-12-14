@@ -40,11 +40,12 @@ public class MainController implements ErrorController {
         this.coordinator = coordinator;
     }
 
-    /** Точка входа: выбор этапа — «Парсинг» или «Проставление». */
+    /** Точка входа: выбор этапа — «Парсинг» или «Оценка». */
     @GetMapping("/")
     public String home(Model model) {
         model.addAttribute("processRunning", coordinator.isRunning());
         model.addAttribute("processStage", coordinator.getStage());
+        model.addAttribute("stageName", "parsing".equals(coordinator.getStage()) ? "Парсинг" : "Оценка");
         return "home";
     }
 
@@ -53,7 +54,14 @@ public class MainController implements ErrorController {
     public String main(Model model) {
         model.addAttribute("processRunning", coordinator.isRunning());
         model.addAttribute("processStage", coordinator.getStage());
+        model.addAttribute("stageName", "parsing".equals(coordinator.getStage()) ? "Парсинг" : "Оценка");
         return "main";
+    }
+
+    /** Страница помощи — какой способ парсинга выбрать. */
+    @GetMapping("/help")
+    public String help() {
+        return "help";
     }
 
     /** Форма проставления (источник — дамп kp-ratings-*.csv / kp-ratings.csv). */
@@ -61,6 +69,7 @@ public class MainController implements ErrorController {
     public String proset(Model model) {
         model.addAttribute("processRunning", coordinator.isRunning());
         model.addAttribute("processStage", coordinator.getStage());
+        model.addAttribute("stageName", "parsing".equals(coordinator.getStage()) ? "Парсинг" : "Оценка");
         model.addAttribute("defaultLogDir", WorkingDir.defaultWorkingDir());
         return "proset-form";
     }
@@ -107,7 +116,7 @@ public class MainController implements ErrorController {
 
     /** Запуск этапа «Парсинг». */
     @PostMapping("/start-parsing")
-    public String startParsing(@RequestParam(required = false) Long kpUserId,
+    public String startParsing(@RequestParam(required = false) String kpUserId,
                                @RequestParam String logDirectory,
                                @RequestParam String parserType,
                                @RequestParam(required = false) String apiToken,
@@ -138,13 +147,13 @@ public class MainController implements ErrorController {
         return "parsing-success";
     }
 
-    /** Подготовка этапа «Проставление»: проверка дампа, открытие браузера IMDB. */
+    /** Подготовка этапа «Оценка»: проверка дампа, открытие браузера IMDB. */
     @PostMapping("/proset-submit")
     public String prosetSubmit(@RequestParam String logDirectory, Model model) {
         return processor.prepareProsetting(logDirectory, model);
     }
 
-    /** Запуск этапа «Проставление» (с проверкой входа в IMDB). */
+    /** Запуск этапа «Оценка» (с проверкой входа в IMDB). */
     @PostMapping("/start-proset")
     public String startProset(@RequestParam String logDirectory, Model model) {
         if (coordinator.isRunning()) {
@@ -155,7 +164,7 @@ public class MainController implements ErrorController {
         return processor.startProset(logDirectory, model);
     }
 
-    /** Результат этапа «Проставление». Показывается только если последний завершённый этап — проставление. */
+    /** Результат этапа «Оценка». Показывается только если последний завершённый этап — оценка. */
     @GetMapping("/result")
     public String result(Model model) {
         AppResult result = progress.getResult();

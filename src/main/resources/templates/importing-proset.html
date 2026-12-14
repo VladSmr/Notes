@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <th:block th:replace="~{fragments/layout :: common-head('Проставление в процессе')}"></th:block>
+    <th:block th:replace="~{fragments/layout :: common-head('Оценка в процессе')}"></th:block>
     <style>
         .container { max-width: 600px; text-align: center; }
         .recent { margin-top: 24px; text-align: left; border-top: 1px solid #ddd; padding-top: 8px; }
@@ -15,7 +15,7 @@
 </head>
 <body data-result-url="/notes/result" data-pause-message="Пауза после текущего фильма..." data-back-url="/notes/proset">
 <div class="container">
-    <h1>Проставление оценок на IMDB...</h1>
+    <h1>Оценка фильмов на IMDB...</h1>
 
     <div class="progress-bar">
         <div class="progress-fill" id="progress-fill"></div>
@@ -32,7 +32,7 @@
     </div>
 
     <div class="notice">
-        <strong>Важно:</strong> не открывайте и не редактируйте файл дампа <code>kp-ratings-*.csv</code> вручную, пока идёт проставление.
+        <strong>Важно:</strong> не открывайте и не редактируйте файл дампа <code>kp-ratings-*.csv</code> вручную, пока идёт оценка.
     </div>
 
     <th:block th:replace="~{fragments/importing :: controls}"></th:block>
@@ -77,7 +77,7 @@
             'RATED': 'Оценка проставлена',
             'RATED_AMBIGUOUS': 'Проставлено с оговоркой',
             'NOT_FOUND': 'Не найдено на IMDB',
-            'SKIPPED_SAME': 'Пропущено (та же оценка)',
+            'SKIPPED_SAME': 'Пропущено (уже стоит та же)',
             'SKIPPED_DIFFERENT': 'Пропущено (разные оценки)',
             'INCOMPLETE_DATA': 'Неполные данные',
             'ERROR': 'Ошибка',

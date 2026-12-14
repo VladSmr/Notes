@@ -14,7 +14,7 @@ class KpNotesImporterRealTest {
 
     @Test
     void getNotes_shouldReturnMoviesForUser52241377() {
-        List<MovieData> movies = importer.getNotes(52241377L);
+        List<MovieData> movies = importer.getNotes("52241377");
         assertNotNull(movies);
         assertFalse(movies.isEmpty(), "User 52241377 should have at least one rated movie");
 
@@ -27,7 +27,7 @@ class KpNotesImporterRealTest {
 
     @Test
     void getNotes_shouldReturnMoviesForUser15112993() {
-        List<MovieData> movies = importer.getNotes(15112993L);
+        List<MovieData> movies = importer.getNotes("15112993");
         assertNotNull(movies);
         assertFalse(movies.isEmpty(), "User 15112993 should have at least one rated movie");
 
@@ -38,21 +38,21 @@ class KpNotesImporterRealTest {
 
     @Test
     void getNotes_shouldReturnMoviesForUser1608271() {
-        List<MovieData> movies = importer.getNotes(1608271L);
+        List<MovieData> movies = importer.getNotes("1608271");
         assertNotNull(movies);
         assertFalse(movies.isEmpty(), "User 1608271 should have at least one rated movie");
     }
 
     @Test
     void getNotes_shouldReturnMoviesForUser123234600() {
-        List<MovieData> movies = importer.getNotes(123234600L);
+        List<MovieData> movies = importer.getNotes("123234600");
         assertNotNull(movies);
         assertFalse(movies.isEmpty(), "User 123234600 should have at least one rated movie");
     }
 
     @Test
     void getNotes_shouldContainExpectedMovie() {
-        List<MovieData> movies = importer.getNotes(52241377L);
+        List<MovieData> movies = importer.getNotes("52241377");
         boolean found = movies.stream().anyMatch(m ->
                 "Побег из Шоушенка".equals(m.getName()) || m.getKpId() == 5273L
         );

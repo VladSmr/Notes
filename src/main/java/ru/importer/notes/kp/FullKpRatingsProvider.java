@@ -49,12 +49,12 @@ public class FullKpRatingsProvider implements KpRatingsProvider {
     }
 
     @Override
-    public List<MovieData> fetchRatings(Long userId, String apiToken, ImportProgress progress) {
+    public List<MovieData> fetchRatings(String userId, String apiToken, ImportProgress progress) {
         return fetchRatings(userId, apiToken, progress, null);
     }
 
     @Override
-    public List<MovieData> fetchRatings(Long userId, String apiToken, ImportProgress progress,
+    public List<MovieData> fetchRatings(String userId, String apiToken, ImportProgress progress,
                                         Consumer<List<MovieData>> onBatch) {
         if (apiToken == null || apiToken.isBlank()) {
             throw new IllegalArgumentException("Не указан API-токен Кинопоиска");
@@ -96,10 +96,10 @@ public class FullKpRatingsProvider implements KpRatingsProvider {
      * Selenium-фаза: переиспользует {@link KpNotesImporter#getNotes} —
      * страницы оценок по 20 фильмов (title/rating/год, kpId из ссылки).
      * Дедупликация по kpId между страницами. Запись в файл НЕ производится —
-     * см. инвариант в {@link #fetchRatings(Long, String, ImportProgress, Consumer)}.
+     * см. инвариант в {@link #fetchRatings(String, String, ImportProgress, Consumer)}.
      * Драйвер передаётся явно: {@code null} был ошибкой при рефакторинге инварианта.
      */
-    private List<MovieData> seleniumPhase(Long userId, ImportProgress progress) {
+    private List<MovieData> seleniumPhase(String userId, ImportProgress progress) {
         WebDriver driver = authManager.getDriver();
         if (driver == null) {
             throw new IllegalStateException("Браузер КП не открыт");
@@ -316,7 +316,7 @@ public class FullKpRatingsProvider implements KpRatingsProvider {
     }
 
     @Override
-    public Integer fetchTotalRatings(Long userId, String apiToken) {
+    public Integer fetchTotalRatings(String userId, String apiToken) {
         WebDriver driver = authManager.getDriver();
         if (driver == null) {
             return null;
@@ -325,7 +325,7 @@ public class FullKpRatingsProvider implements KpRatingsProvider {
     }
 
     @Override
-    public void validateToken(Long userId, String apiToken) {
+    public void validateToken(String userId, String apiToken) {
         if (apiToken == null || apiToken.isBlank()) {
             throw new IllegalArgumentException("Не указан API-токен Кинопоиска");
         }

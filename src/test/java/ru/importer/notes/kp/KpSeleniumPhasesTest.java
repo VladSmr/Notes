@@ -70,7 +70,7 @@ class KpSeleniumPhasesTest extends KpTestSupport {
         ImportProgress progress = new ImportProgress();
         progress.init(pagesCeil); // предварительный знаменатель фазы 1 (как в Processor)
 
-        provider.fetchRatings(1L, null, progress);
+        provider.fetchRatings("1", null, progress);
 
         // Знаменатель пересчитан: pagesScanned(5) + missing(20) = 25.
         assertEquals(pagesCeil + missing, progress.getTotal());
@@ -133,7 +133,7 @@ class KpSeleniumPhasesTest extends KpTestSupport {
         ImportProgress progress = new ImportProgress();
         progress.init(pagesCeil);
 
-        provider.fetchRatings(1L, null, progress);
+        provider.fetchRatings("1", null, progress);
 
         // Знаменатель = pagesScanned(2) + missingWithUrl(3) = 5 (без учёта missing без URL).
         assertEquals(pagesCeil + missingWithUrl, progress.getTotal());
@@ -179,7 +179,7 @@ class KpSeleniumPhasesTest extends KpTestSupport {
         ImportProgress progress = new ImportProgress();
         progress.init(1);
 
-        provider.fetchRatings(1L, null, progress);
+        provider.fetchRatings("1", null, progress);
 
         // Знаменатель пересчитан по факту после фазы 2; current достигает total в конце.
         assertEquals(4, progress.getTotal());
@@ -212,7 +212,7 @@ class KpSeleniumPhasesTest extends KpTestSupport {
 
         ImportProgress progress = new ImportProgress();
         progress.init(1);
-        provider.fetchRatings(1L, null, progress);
+        provider.fetchRatings("1", null, progress);
 
         // После остановки пользователем фаза валидации годов не запускается.
         verify(notesImporter, never()).fixInvalidYears(any(), any(), any(), any());

@@ -13,6 +13,7 @@
         .method .title { font-weight: bold; font-size: 16px; }
         .method .desc { color: #444; font-size: 14px; }
         .method .needs { color: #888; font-size: 13px; }
+        .method .subtitle { color: #888; font-size: 12px; margin-top: 2px; font-style: italic; }
         button { padding: 12px 32px; font-size: 16px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 6px; margin-top: 16px; }
         button:hover { background: #0069d9; }
         .top-link { float: right; margin-top: 8px; color: #007bff; text-decoration: none; font-size: 15px; }
@@ -21,11 +22,11 @@
 </head>
 <body>
 <div class="container">
-    <a class="top-link" href="/notes/proset">Проставление оценок на IMDB &rarr;</a>
+    <a class="top-link" href="/notes/proset">Оценка фильмов на IMDB &rarr;</a>
     <h1>Парсинг оценок с Кинопоиска</h1>
     <p>Есть три способа:</p>
     <div class="notice" th:if="${processRunning}">
-        Сейчас уже идёт процесс (<strong th:text="${processStage}">?</strong>). Запуск нового процесса возможен только после его завершения.
+        Сейчас уже идёт процесс (<strong th:text="${stageName}">?</strong>). Запуск нового процесса возможен только после его завершения.
     </div>
 
     <form action="/notes/method" method="post" onsubmit="return checkSelected()">
@@ -37,6 +38,7 @@
                 <span class="desc">Полный парсинг всех оценок в открытом Chrome. Подходит для <b>любого количества оценок</b>,
                     работает значительно медленнее (открывает страницы КП). Требуется вход в Кинопоиск в браузере.</span>
                 <span class="needs">Нужно: ID пользователя КП, вход в Кинопоиск в Chrome</span>
+                <span class="subtitle">Без токена: залогинься в Chrome, и всё. Медленнее, imdbId ищется на этапе «Оценка»</span>
             </span>
         </label>
 
@@ -47,6 +49,7 @@
                 <span class="desc">Быстрый парсинг через kinopoiskapiunofficial.tech без браузера.
                     API отдаёт <b>почти все</b> оценки пользователя.</span>
                 <span class="needs">Нужно: ID пользователя КП, API-токен</span>
+                <span class="subtitle">Самый быстрый. imdbId придёт сразу, но бывает битый — поиск IMDb исправит на этапе «Оценка»</span>
             </span>
         </label>
 
@@ -56,8 +59,13 @@
                 <span class="title">3. Полный (браузер + API)</span>
                 <span class="desc">Страницы оценок в Chrome + обогащение карточек через API. Лучший результат для <b>любого</b> количества оценок. Работает дольше, но даёт максимально полные данные.</span>
                 <span class="needs">Нужно: ID пользователя КП, вход в Кинопоиск в Chrome, API-токен</span>
+                <span class="subtitle">Лучший результат: полный список + чистые imdbId и оригинальные названия. Квота: ~1 запрос на фильм</span>
             </span>
         </label>
+
+        <p style="font-size: 13px; color: #666; margin-top: 8px;">
+            <a href="/notes/help">Помощь: какой способ выбрать?</a>
+        </p>
 
         <button type="submit">Далее: данные для выбранного способа</button>
     </form>

@@ -30,7 +30,7 @@ public class KpNotesImporter {
 
     static final int PER_PAGE = 20;
     private static final int MAX_PAGES = 300;
-    private static final String VOTES_URL_PAGE = "https://www.kinopoisk.ru/user/%d/movies/voted-watched/?page=%d";
+    private static final String VOTES_URL_PAGE = "https://www.kinopoisk.ru/user/%s/movies/voted-watched/?page=%d";
 
     private final KpRatingsPageParser parser = new KpRatingsPageParser();
 
@@ -158,7 +158,7 @@ public class KpNotesImporter {
      *
      * @return количество оценок или null, если страница не загрузилась / счётчик не виден
      */
-    public Integer fetchTotalRatings(WebDriver driver, Long userId) {
+    public Integer fetchTotalRatings(WebDriver driver, String userId) {
         return parser.fetchTotalRatings(driver, userId);
     }
 
@@ -242,7 +242,7 @@ public class KpNotesImporter {
         log.info("Валидация годов завершена");
     }
 
-    public List<MovieData> getNotes(Long userId) {
+    public List<MovieData> getNotes(String userId) {
         List<MovieData> result = new ArrayList<>();
         for (int page = 1; page <= MAX_PAGES; page++) {
             List<MovieData> pageMovies = parsePage(userId, page);
@@ -258,7 +258,7 @@ public class KpNotesImporter {
      * Сканирует страницы оценок КП с первой; после каждой обработанной страницы
      * (до {@value #PER_PAGE} фильмов) вызывает {@code onBatch} для промежуточного дампа.
      */
-    public List<MovieData> getNotes(WebDriver driver, Long userId, ImportProgress progress,
+    public List<MovieData> getNotes(WebDriver driver, String userId, ImportProgress progress,
                                     java.util.function.Consumer<List<MovieData>> onBatch) {
         driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
         List<MovieData> result = new ArrayList<>();
@@ -324,7 +324,7 @@ public class KpNotesImporter {
         return result;
     }
 
-    private List<MovieData> parsePage(Long userId, int page) {
+    private List<MovieData> parsePage(String userId, int page) {
         List<MovieData> movies;
         try {
             String url = String.format(VOTES_URL_PAGE, userId, page);

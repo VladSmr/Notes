@@ -15,7 +15,7 @@
 </head>
 <body>
 <div class="container">
-    <h1>Проставление: вход в IMDB</h1>
+    <h1>Оценка: вход в IMDB</h1>
 
     <div class="error-box" th:if="${loginError}">
         <p th:text="${loginError}">Ошибка входа</p>
@@ -27,16 +27,16 @@
         <p>Закройте всплывающую рекламу, если она появится.</p>
     </div>
     <div class="step">
-        <p><span class="step-num">2</span> Когда войдёте в аккаунт IMDB — нажмите кнопку ниже. Система проверит вход и начнёт проставление.</p>
+        <p><span class="step-num">2</span> Когда войдёте в аккаунт IMDB — нажмите кнопку ниже. Система проверит вход и начнёт оценку.</p>
     </div>
 
     <div class="notice">
-        <strong>Важно:</strong> пока идёт проставление, не открывайте и не редактируйте файл дампа <code>kp-ratings-*.csv</code> вручную.
+        <strong>Важно:</strong> пока идёт оценка, не открывайте и не редактируйте файл дампа <code>kp-ratings-*.csv</code> вручную.
     </div>
 
     <form action="/notes/start-proset" method="post">
         <input type="hidden" name="logDirectory" th:value="${logDirectory}">
-        <button type="submit">Да, я залогинился — начать проставление</button>
+        <button type="submit">Да, я залогинился — начать оценку</button>
     </form>
 
     <div class="hint">Оценки будут проставлены на IMDB с пропуском уже обработанных фильмов (по статусам в дампе).</div>

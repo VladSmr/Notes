@@ -16,12 +16,14 @@ import ru.importer.notes.log.LogFileService;
 
 /**
  * Оркестратор двух этапов: «Парсинг» (оценки КП → дамп kp-ratings-{userId}-{метод}.csv, IMDB не участвует)
- * и «Проставление» (чтение дампа → проставление оценок на IMDB). Логика этапов вынесена
+ * и «Оценка» (чтение дампа → проставление оценок на IMDB). Логика этапов вынесена
  * в {@link ParsingStage} и {@link ProsettingStage}, запись дампа — в {@link KpDumpWriter};
  * публичный API сохранён для {@code MainController}. Этапы идут в фоновых потоках и не
  * одновременно: слот координатора {@link ProcessCoordinator} занимается перед стартом
- * и освобождается в {@code finally}. Подготовка браузера сериализуется через
- * {@link #browserLock}, по завершении этапа WebDriver закрывается.
+ * и освобождается в {@code finally} обоих этапов — {@code coordinator.finish()}
+ * не пропускается ни при каком исходе, включая сбой закрытия браузера.
+ * Подготовка браузера сериализуется через {@link #browserLock}, по завершении этапа
+ * WebDriver закрывается.
  */
 @Service
 @Slf4j
@@ -37,6 +39,17 @@ public class Processor {
     static final String PARSER_SAVED = "saved";
     static final String PARSER_SELENIUM = "selenium";
     static final String PARSER_FULL = "full";
+    /**
+     * Допустимый формат ID профиля КП: только латиница, цифры и знаки . _ -, 1..64 символа.
+     * Ограничивает и URL запроса к API ({@code /v1/kp_users/{id}/votes}, {id} — строка),
+     * и имя дампа kp-ratings-{userId}-{метод}.csv (слишком длинный/с мусором id ломает запись дампа).
+     */
+    static final String KP_USER_ID_REGEX = "[A-Za-z0-9._-]{1,64}";
+    /** Сообщение о некорректном формате ID профиля КП (единое для формы и запуска этапа). */
+    static final String KP_USER_ID_INVALID_MESSAGE =
+            "Некорректный ID пользователя Кинопоиска. Допустимы только латинские буквы, цифры "
+                    + "и знаки . _ - (до 64 символов). ID — часть URL вашего профиля: "
+                    + "https://www.kinopoisk.ru/user/USER_ID/";
     static final String STAGE_PARSING = "parsing";
     static final String STAGE_PROSET = "proset";
     private final AuthManager authManager;
@@ -190,13 +203,13 @@ public class Processor {
     /**
      * Запускает этап «Парсинг» в фоновом потоке; контракт — в {@link ParsingStage#startParsing}.
      */
-    public String startParsing(Long kpUserId, String logDirectory, String parserType, String apiToken,
+    public String startParsing(String kpUserId, String logDirectory, String parserType, String apiToken,
                                Integer totalRatings, Model model) {
         return parsingStage.startParsing(kpUserId, logDirectory, parserType, apiToken, totalRatings, model);
     }
 
     /**
-     * Запускает этап «Проставление» в фоновом потоке; контракт — в {@link ProsettingStage#startProset}.
+     * Запускает этап «Оценка» в фоновом потоке; контракт — в {@link ProsettingStage#startProset}.
      */
     public String startProset(String logDirectory, Model model) {
         return prosettingStage.startProset(logDirectory, model);
@@ -209,8 +222,16 @@ public class Processor {
             result.setHasError(true);
             return result;
         }
-        if (inputData.getKpUserId() == null) {
+        if (inputData.getKpUserId() == null || inputData.getKpUserId().isBlank()) {
+            // kpUserId — строка: пустым считается и null, и пробельный ввод.
             result.setErrorMessage("empty KP user ID");
+            result.setHasError(true);
+            return result;
+        }
+        if (!inputData.getKpUserId().trim().matches(KP_USER_ID_REGEX)) {
+            // Формат id проверяется ДО похода к провайдеру: невалидный id ломает
+            // URL запроса к API и имя дампа kp-ratings-{userId}-{метод}.csv.
+            result.setErrorMessage(KP_USER_ID_INVALID_MESSAGE);
             result.setHasError(true);
             return result;
         }

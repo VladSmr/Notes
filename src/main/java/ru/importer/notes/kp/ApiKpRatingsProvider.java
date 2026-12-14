@@ -186,7 +186,7 @@ public class ApiKpRatingsProvider implements KpRatingsProvider {
         throw new RuntimeException("Не удалось получить " + label + " с API Кинопоиска", last);
     }
 
-    protected JsonNode fetchPage(Long userId, String apiToken, int page) {
+    protected JsonNode fetchPage(String userId, String apiToken, int page) {
         return fetchJsonWithRetry(apiToken, "страницу " + page,
                                   () -> restClient.get().uri("/v1/kp_users/{id}/votes?page={page}", userId, page));
     }
@@ -229,12 +229,12 @@ public class ApiKpRatingsProvider implements KpRatingsProvider {
     }
 
     @Override
-    public List<MovieData> fetchRatings(Long userId, String apiToken, ImportProgress progress) {
+    public List<MovieData> fetchRatings(String userId, String apiToken, ImportProgress progress) {
         return fetchRatings(userId, apiToken, progress, null);
     }
 
     @Override
-    public List<MovieData> fetchRatings(Long userId, String apiToken, ImportProgress progress,
+    public List<MovieData> fetchRatings(String userId, String apiToken, ImportProgress progress,
                                         Consumer<List<MovieData>> onBatch) {
         if (apiToken == null || apiToken.isBlank()) {
             throw new IllegalArgumentException("Не указан API-токен Кинопоиска");
@@ -301,7 +301,7 @@ public class ApiKpRatingsProvider implements KpRatingsProvider {
     }
 
     @Override
-    public Integer fetchTotalRatings(Long userId, String apiToken) {
+    public Integer fetchTotalRatings(String userId, String apiToken) {
         if (apiToken == null || apiToken.isBlank()) {
             return null;
         }
@@ -320,7 +320,7 @@ public class ApiKpRatingsProvider implements KpRatingsProvider {
      * 429/5xx ретраятся как обычно.
      */
     @Override
-    public void validateToken(Long userId, String apiToken) {
+    public void validateToken(String userId, String apiToken) {
         if (apiToken == null || apiToken.isBlank()) {
             throw new IllegalArgumentException("Не указан API-токен Кинопоиска");
         }

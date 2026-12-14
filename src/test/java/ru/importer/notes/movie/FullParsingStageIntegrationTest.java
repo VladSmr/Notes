@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -39,7 +38,7 @@ class FullParsingStageIntegrationTest {
     private static InputData fullInput(String token) {
         InputData in = new InputData();
         in.setParserType("full");
-        in.setKpUserId(7L);
+        in.setKpUserId("7");
         in.setLogDirectory("C:\\tmp");
         in.setApiToken(token);
         return in;
@@ -68,6 +67,26 @@ class FullParsingStageIntegrationTest {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new IllegalStateException("Ожидание этапа прервано", e);
+            }
+        }
+    }
+
+    /**
+     * Ждёт освобождения слота координатора (coordinator.finish() вызван в finally
+     * фонового потока ПОСЛЕ progress.complete(), поэтому одного awaitCompleted
+     * недостаточно для детерминированной проверки).
+     */
+    private static void awaitCoordinatorReleased(ProcessCoordinator coordinator, long timeoutMs) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (coordinator.isRunning()) {
+            if (System.currentTimeMillis() > deadline) {
+                throw new IllegalStateException("Слот координатора не освобождён за отведённое время");
+            }
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Ожидание освобождения слота прервано", e);
             }
         }
     }
@@ -129,7 +148,7 @@ class FullParsingStageIntegrationTest {
     void fullToken401_prepareParsing_returnsToFormWithoutStart() {
         KpRatingsProvider full = fullProvider();
         doThrow(new HttpClientErrorException(HttpStatus.UNAUTHORIZED))
-                .when(full).validateToken(eq(7L), eq("bad-token"));
+                .when(full).validateToken(eq("7"), eq("bad-token"));
         ProcessCoordinator coordinator = new ProcessCoordinator();
         Processor processor = new Processor(mock(AuthManager.class), mock(ImdbNotesExporter.class),
                                             List.of(full), mock(LogFileService.class),
@@ -141,20 +160,20 @@ class FullParsingStageIntegrationTest {
         assertEquals("method-form", view);
         assertEquals("full", model.get("parserType"));
         assertFalse(coordinator.isRunning());
-        verify(full, never()).fetchRatings(anyLong(), anyString(), any(), any());
-        verify(full, never()).fetchTotalRatings(anyLong(), anyString());
+        verify(full, never()).fetchRatings(anyString(), anyString(), any(), any());
+        verify(full, never()).fetchTotalRatings(anyString(), anyString());
     }
 
     @Test
     void fullTokenValid_prepareParsing_showsLoginKp() {
         KpRatingsProvider full = fullProvider();
-        when(full.fetchTotalRatings(7L, "token")).thenReturn(25);
+        when(full.fetchTotalRatings("7", "token")).thenReturn(25);
         ExtendedModelMap model = new ExtendedModelMap();
 
         String view = processor(full).prepareParsing(fullInput("token"), model);
 
         assertEquals("login-kp", view);
-        verify(full).validateToken(7L, "token");
+        verify(full).validateToken("7", "token");
         assertEquals(25, model.get("totalRatings"));
     }
 
@@ -163,14 +182,14 @@ class FullParsingStageIntegrationTest {
     @Test
     void fullZeroRatings_prepareParsing_showsNoRatingsPage() {
         KpRatingsProvider full = fullProvider();
-        when(full.fetchTotalRatings(7L, "token")).thenReturn(0);
+        when(full.fetchTotalRatings("7", "token")).thenReturn(0);
         ExtendedModelMap model = new ExtendedModelMap();
 
         String view = processor(full).prepareParsing(fullInput("token"), model);
 
         assertEquals("no-ratings", view);
         assertEquals("full", model.get("parserType"));
-        verify(full, never()).fetchRatings(anyLong(), anyString(), any(), any());
+        verify(full, never()).fetchRatings(anyString(), anyString(), any(), any());
     }
 
     // ---- квота в процессе: координатор свободен + сообщение ----
@@ -178,7 +197,7 @@ class FullParsingStageIntegrationTest {
     @Test
     void fullQuotaExhaustedDuringParsing_coordinatorFreeAndQuotaMessage() {
         KpRatingsProvider full = fullProvider();
-        when(full.fetchRatings(eq(7L), eq("token"), any(ImportProgress.class), any()))
+        when(full.fetchRatings(eq("7"), eq("token"), any(ImportProgress.class), any()))
                 .thenThrow(new KpQuotaExhaustedException("Квота исчерпана после 3 запросов (402)"));
         ImportProgress progress = new ImportProgress();
         ProcessCoordinator coordinator = new ProcessCoordinator();
@@ -192,10 +211,11 @@ class FullParsingStageIntegrationTest {
                                             List.of(full), logFile,
                                             progress, coordinator);
 
-        String view = processor.startParsing(7L, "C:\\tmp", "full", "token", 100, new ExtendedModelMap());
+        String view = processor.startParsing("7", "C:\\tmp", "full", "token", 100, new ExtendedModelMap());
 
         assertEquals("importing-parsing", view);
         awaitCompleted(progress, 5000);
+        awaitCoordinatorReleased(coordinator, 5000);
 
         assertEquals("parsing", progress.getCompletedStage());
         AppResult result = progress.getResult();

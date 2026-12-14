@@ -187,19 +187,19 @@
         </div>
         <div class="stat skipped">
             <span class="stat-num" th:text="${result.skippedSame}">0</span>
-            Пропущено (аналогичная оценка стоит)
+            Пропущено (уже стоит та же)
         </div>
         <div class="stat skipped">
             <span class="stat-num" th:text="${result.skippedDifferent}">0</span>
-            Пропущено (проставлены разные оценки на КП и IMDB)
+            Пропущено (разные оценки)
         </div>
         <div class="stat incomplete">
             <span class="stat-num" th:text="${result.incompleteData}">0</span>
-            Неполные данные (нет названия, года или оценки)
+            Неполные данные (нет названия или оценки)
         </div>
         <div class="stat error">
             <span class="stat-num" th:text="${result.errors}">0</span>
-            Ошибки
+            Ошибка
         </div>
     </div>
 

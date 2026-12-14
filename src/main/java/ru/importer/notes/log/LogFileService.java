@@ -20,6 +20,11 @@ public class LogFileService {
 
     /** Префикс имени дампа с id профиля КП и способом парсинга: kp-ratings-{userId}-{method}.csv. */
     private static final String KP_DUMP_PREFIX = "kp-ratings-";
+    /**
+     * Символы, запрещённые в имени файла дампа: userId (строка, может содержать буквы)
+     * попадает в имя kp-ratings-{userId}-{метод}.csv, поэтому они заменяются на '_'.
+     */
+    private static final String FILENAME_FORBIDDEN_CHARS = "/\\:*?\"<>|";
     /** Старое имя дампа: пишется по умолчанию и служит fallback при чтении (совместимость со старыми дампами). */
     private static final String KP_DUMP_FILE = "kp-ratings.csv";
     private Path logDir;
@@ -84,16 +89,38 @@ public class LogFileService {
     /**
      * Задаёт имя файла дампа для этапа «Парсинг»: kp-ratings-{userId}-{method}.csv.
      * Повторная запись того же пользователя/способа перезаписывает этот же файл.
+     * Id — строка (может содержать буквы); небезопасные для filesystem символы
+     * санитизируются (см. {@link #sanitizeUserId}), числовые id проходят как раньше.
      *
      * @param userId     id профиля КП (вводится на форме парсинга)
      * @param parserType нормализованный способ парсинга ({@code api} или {@code selenium})
      */
-    public synchronized void setKpDumpName(long userId, String parserType) {
-        this.dumpFileName = KP_DUMP_PREFIX + userId + "-" + parserType + ".csv";
+    public synchronized void setKpDumpName(String userId, String parserType) {
+        this.dumpFileName = KP_DUMP_PREFIX + sanitizeUserId(userId) + "-" + parserType + ".csv";
     }
 
     /**
-     * Выбирает файл дампа для этапа «Проставление»: самый свежий по времени изменения
+     * Приводит id профиля КП к filesystem-безопасному виду: обрезает пробелы по краям
+     * и заменяет запрещённые в именах файлов символы ({@code / \ : * ? " < > |} и
+     * управляющие) на '_'. Пустой (или null) id даёт {@code unknown}, чтобы имя дампа
+     * всегда оставалось валидным. Числовые id (в т.ч. в старых дампах) не меняются.
+     */
+    static String sanitizeUserId(String userId) {
+        String trimmed = userId == null ? "" : userId.trim();
+        if (trimmed.isEmpty()) {
+            return "unknown";
+        }
+        StringBuilder sb = new StringBuilder(trimmed.length());
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            boolean forbidden = c < 32 || c == 127 || FILENAME_FORBIDDEN_CHARS.indexOf(c) >= 0;
+            sb.append(forbidden ? '_' : c);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Выбирает файл дампа для этапа «Оценка»: самый свежий по времени изменения
      * файл по шаблону {@code kp-ratings-*.csv}; если таких нет — старое имя {@code kp-ratings.csv}.
      *
      * @return true, если дамп найден и выбран для последующего чтения и записи

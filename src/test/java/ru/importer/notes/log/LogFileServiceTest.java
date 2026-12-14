@@ -104,7 +104,7 @@ class LogFileServiceTest {
     @Test
     void setKpDumpName_shouldWriteToUserAndMethodNamedFile() throws IOException {
         // Имя дампа = kp-ratings-{userId}-{метод}.csv; старый файл не создаётся.
-        logFile.setKpDumpName(123, "api");
+        logFile.setKpDumpName("123", "api");
         logFile.saveKpDump("a;b;c;2000;5;1;;;");
 
         assertTrue(Files.exists(tempDir.resolve("kp-ratings-123-api.csv")));
@@ -115,7 +115,7 @@ class LogFileServiceTest {
 
     @Test
     void setKpDumpName_seleniumMethod_overwritesSameFile() throws IOException {
-        logFile.setKpDumpName(321, "selenium");
+        logFile.setKpDumpName("321", "selenium");
         logFile.saveKpDump("old;row;one;2000;5;1;;;");
         logFile.saveKpDump("new;row;two;2001;6;2;;;");
 
@@ -126,8 +126,45 @@ class LogFileServiceTest {
     }
 
     @Test
+    void setKpDumpName_alphabeticUserId_writesNamedFile() throws IOException {
+        // Багфикс: id профиля КП может быть текстовым («abc123») — дамп получает его как есть.
+        logFile.setKpDumpName("abc123", "api");
+        logFile.saveKpDump("a;b;c;2000;5;1;;;");
+
+        assertTrue(Files.exists(tempDir.resolve("kp-ratings-abc123-api.csv")));
+        assertEquals("kp-ratings-abc123-api.csv", logFile.getKpDumpFileName());
+    }
+
+    @Test
+    void setKpDumpName_unsafeCharsSanitizedInFileName() {
+        // Запрещённые в именах файлов символы (/ \ : * ? " < > |) и управляющие → '_'.
+        assertEquals("kp-ratings-a_b_c_d_e_f_g_h_i_j-api.csv",
+                namedDumpFor("a/b\\c:d*e?f\"g<h>i|j"));
+        assertEquals("kp-ratings-a_b-api.csv", namedDumpFor("a\u0001b"));
+    }
+
+    @Test
+    void setKpDumpName_trimsUserIdAndFallsBackToUnknownWhenBlank() {
+        assertEquals("kp-ratings-abc123-api.csv", namedDumpFor(" abc123 "));
+        assertEquals("kp-ratings-unknown-api.csv", namedDumpFor("   "));
+        assertEquals("kp-ratings-unknown-api.csv", namedDumpFor(null));
+    }
+
+    @Test
+    void sanitizeUserId_keepsNumericAndAlphabeticIdsAsIs() {
+        assertEquals("12345678", LogFileService.sanitizeUserId("12345678"));
+        assertEquals("abc123", LogFileService.sanitizeUserId("abc123"));
+    }
+
+    /** setKpDumpName + имя текущего дампа одним вызовом (для табличных проверок имени). */
+    private String namedDumpFor(String userId) {
+        logFile.setKpDumpName(userId, "api");
+        return logFile.getKpDumpFileName();
+    }
+
+    @Test
     void existsKpDump_shouldFollowSelectedName() {
-        logFile.setKpDumpName(123, "api");
+        logFile.setKpDumpName("123", "api");
         assertFalse(logFile.existsKpDump());
         logFile.saveKpDump("a;b;c;2000;5;1;;;");
         assertTrue(logFile.existsKpDump());
@@ -142,6 +179,22 @@ class LogFileServiceTest {
 
         assertTrue(logFile.selectKpDumpFile());
         assertEquals("kp-ratings-222-selenium.csv", logFile.getKpDumpFileName());
+    }
+
+    @Test
+    void selectKpDumpFile_shouldRecognizeOldNumericAndNewAlphabeticDumpNames() throws IOException {
+        // Обратная совместимость: дампы со старыми ЧИСЛОВЫМИ id и новыми БУКВЕННЫми
+        // распознаются одним шаблоном kp-ratings-*.csv; выбирается самый свежий.
+        writeDumpFile("kp-ratings-123-api.csv", "old;numeric;row;2000;5;1;;;",
+                System.currentTimeMillis() - 3_600_000);
+        writeDumpFile("kp-ratings-abc123-full.csv", "new;alphabetic;row;2001;6;2;;;",
+                System.currentTimeMillis());
+
+        assertTrue(logFile.selectKpDumpFile());
+        assertEquals("kp-ratings-abc123-full.csv", logFile.getKpDumpFileName());
+        List<String[]> rows = logFile.readKpDump();
+        assertEquals(1, rows.size());
+        assertEquals("alphabetic", rows.get(0)[1]);
     }
 
     @Test

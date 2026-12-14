@@ -60,13 +60,13 @@ class FullKpRatingsProviderTest {
     @Test
     void fetchRatings_runsSeleniumThenEnrich() {
         when(logFileService.readKpDump()).thenReturn(null);
-        when(notesImporter.getNotes(any(), eq(1L), any(), any()))
+        when(notesImporter.getNotes(any(), eq("1"), any(), any()))
                 .thenReturn(new ArrayList<>(Collections.singletonList(movie(1L, "Film 1", 2010))));
         doNothing().when(enricher).enrich(any(), anyString(), any());
 
-        List<MovieData> result = provider.fetchRatings(1L, "token", null, onBatch);
+        List<MovieData> result = provider.fetchRatings("1", "token", null, onBatch);
 
-        verify(notesImporter).getNotes(any(), eq(1L), any(), any());
+        verify(notesImporter).getNotes(any(), eq("1"), any(), any());
         verify(enricher).enrich(any(), eq("token"), any());
         assertEquals(1, result.size());
         verify(onBatch, atLeast(1)).accept(any());
@@ -98,11 +98,11 @@ class FullKpRatingsProviderTest {
         }
         seleniumMovies.add(movie(101L, "New Film", 2020));
 
-        when(notesImporter.getNotes(any(), eq(1L), any(), any()))
+        when(notesImporter.getNotes(any(), eq("1"), any(), any()))
                 .thenReturn(new ArrayList<>(seleniumMovies));
         doNothing().when(enricher).enrich(any(), anyString(), any());
 
-        List<MovieData> result = provider.fetchRatings(1L, "token", null, onBatch);
+        List<MovieData> result = provider.fetchRatings("1", "token", null, onBatch);
 
         assertEquals(4, result.size());
         // Только kpId=101 — новый и с null-полями — требует обогащения.
@@ -191,11 +191,11 @@ class FullKpRatingsProviderTest {
                 new String[]{"Film 1", "", "", "2010", "8", "1", "", "успешно", ""}
         );
         when(logFileService.readKpDump()).thenReturn(dumpRows);
-        when(notesImporter.getNotes(any(), eq(1L), any(), any()))
+        when(notesImporter.getNotes(any(), eq("1"), any(), any()))
                 .thenReturn(new ArrayList<>(Collections.singletonList(movie(1L, "Film 1", 2010))));
         doNothing().when(enricher).enrich(any(), anyString(), any());
 
-        List<MovieData> result = provider.fetchRatings(1L, "token", null, onBatch);
+        List<MovieData> result = provider.fetchRatings("1", "token", null, onBatch);
 
         assertEquals(1, result.size());
         verify(enricher, times(1)).enrich(any(), anyString(), any());
@@ -211,10 +211,10 @@ class FullKpRatingsProviderTest {
                 new String[]{"Film 1", "Original 1", "En 1", "2010", "8", "1", "tt1", "успешно", ""}
         );
         when(logFileService.readKpDump()).thenReturn(dumpRows);
-        when(notesImporter.getNotes(any(), eq(1L), any(), any()))
+        when(notesImporter.getNotes(any(), eq("1"), any(), any()))
                 .thenReturn(new ArrayList<>(Collections.singletonList(movie(1L, "Film 1", 2010))));
 
-        List<MovieData> result = provider.fetchRatings(1L, "token", null, onBatch);
+        List<MovieData> result = provider.fetchRatings("1", "token", null, onBatch);
 
         assertEquals(1, result.size());
         verify(enricher, never()).enrich(any(), anyString(), any());
@@ -232,10 +232,10 @@ class FullKpRatingsProviderTest {
         when(logFileService.readKpDump()).thenReturn(dumpRows);
         MovieData freshMovie = movie(1L, "Film 1", 2010);
         freshMovie.setKpRating(8);
-        when(notesImporter.getNotes(any(), eq(1L), any(), any()))
+        when(notesImporter.getNotes(any(), eq("1"), any(), any()))
                 .thenReturn(new ArrayList<>(Collections.singletonList(freshMovie)));
 
-        List<MovieData> result = provider.fetchRatings(1L, "token", null, onBatch);
+        List<MovieData> result = provider.fetchRatings("1", "token", null, onBatch);
 
         assertEquals(8, result.get(0).getKpRating());
         verify(enricher, never()).enrich(any(), anyString(), any());
@@ -252,10 +252,10 @@ class FullKpRatingsProviderTest {
                 new String[]{"Film 2", "Orig 2", "En 2", "2011", "9", "2", "tt2", "успешно", ""}
         );
         when(logFileService.readKpDump()).thenReturn(dumpRows);
-        when(notesImporter.getNotes(any(), eq(1L), any(), any()))
+        when(notesImporter.getNotes(any(), eq("1"), any(), any()))
                 .thenReturn(new ArrayList<>(Collections.singletonList(movie(1L, "Film 1", 2010))));
 
-        List<MovieData> result = provider.fetchRatings(1L, "token", null, onBatch);
+        List<MovieData> result = provider.fetchRatings("1", "token", null, onBatch);
 
         assertEquals(2, result.size());
         assertEquals(1L, result.get(0).getKpId());
@@ -276,7 +276,7 @@ class FullKpRatingsProviderTest {
         for (int i = 1; i <= 10; i++) {
             seleniumMovies.add(movie((long) i, "Film " + i, 2010 + i));
         }
-        when(notesImporter.getNotes(any(), eq(1L), any(), any()))
+        when(notesImporter.getNotes(any(), eq("1"), any(), any()))
                 .thenReturn(new ArrayList<>(seleniumMovies));
 
         Thread t = new Thread(() -> {
@@ -285,7 +285,7 @@ class FullKpRatingsProviderTest {
         });
         t.start();
 
-        List<MovieData> result = provider.fetchRatings(1L, "token", progress, onBatch);
+        List<MovieData> result = provider.fetchRatings("1", "token", progress, onBatch);
 
         try { t.join(3000); } catch (InterruptedException ignored) {}
 
@@ -300,10 +300,10 @@ class FullKpRatingsProviderTest {
     @Test
     void fetchRatings_onBatchCalled_afterSeleniumAndAfterEnrich() {
         when(logFileService.readKpDump()).thenReturn(null);
-        when(notesImporter.getNotes(any(), eq(1L), any(), any()))
+        when(notesImporter.getNotes(any(), eq("1"), any(), any()))
                 .thenReturn(new ArrayList<>(Collections.singletonList(movie(1L, "Film 1", 2010))));
 
-        provider.fetchRatings(1L, "token", null, onBatch);
+        provider.fetchRatings("1", "token", null, onBatch);
 
         verify(onBatch, atLeast(2)).accept(any());
     }
@@ -320,11 +320,11 @@ class FullKpRatingsProviderTest {
         withDupes.add(movie(1L, "Film 1", 2010));
         withDupes.add(movie(2L, "Film 2", 2011));
 
-        when(notesImporter.getNotes(any(), eq(1L), any(), any()))
+        when(notesImporter.getNotes(any(), eq("1"), any(), any()))
                 .thenReturn(new ArrayList<>(withDupes));
         when(logFileService.readKpDump()).thenReturn(null);
 
-        List<MovieData> result = provider.fetchRatings(1L, "token", null, onBatch);
+        List<MovieData> result = provider.fetchRatings("1", "token", null, onBatch);
 
         assertEquals(2, result.size());
     }
@@ -336,7 +336,7 @@ class FullKpRatingsProviderTest {
     @Test
     void fetchRatings_quotaExhausted_savesPartialDump() {
         when(logFileService.readKpDump()).thenReturn(null);
-        when(notesImporter.getNotes(any(), eq(1L), any(), any()))
+        when(notesImporter.getNotes(any(), eq("1"), any(), any()))
                 .thenReturn(new ArrayList<>(Arrays.asList(
                         movie(1L, "Film 1", 2010),
                         movie(2L, "Film 2", 2011)
@@ -345,7 +345,7 @@ class FullKpRatingsProviderTest {
                 .when(enricher).enrich(any(), anyString(), any());
 
         assertThrows(KpQuotaExhaustedException.class,
-                () -> provider.fetchRatings(1L, "token", null, onBatch));
+                () -> provider.fetchRatings("1", "token", null, onBatch));
 
         // Частичный дамп сохранён (последний вызов onBatch).
         verify(onBatch, atLeast(1)).accept(any());

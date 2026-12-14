@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <th:block th:replace="~{fragments/layout :: common-head('Проставление оценок на IMDB')}"></th:block>
+    <th:block th:replace="~{fragments/layout :: common-head('Оценка фильмов на IMDB')}"></th:block>
     <style>
         .container { max-width: 560px; }
         label { display: block; margin-bottom: 8px; font-weight: bold; }
@@ -16,7 +16,7 @@
 </head>
 <body>
 <div class="container">
-    <h1>Проставление оценок на IMDB</h1>
+    <h1>Оценка фильмов на IMDB</h1>
 
     <div class="info">
         Оценки будут взяты из сохранённого дампа в указанной директории: самый свежий файл
@@ -25,7 +25,7 @@
     </div>
 
     <div class="notice" th:if="${processRunning}">
-        Сейчас уже идёт процесс (<strong th:text="${processStage}">?</strong>). Запуск нового процесса возможен только после его завершения.
+        Сейчас уже идёт процесс (<strong th:text="${stageName}">?</strong>). Запуск нового процесса возможен только после его завершения.
     </div>
 
     <form action="/notes/proset-submit" method="post">

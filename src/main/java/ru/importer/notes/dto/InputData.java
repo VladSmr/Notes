@@ -7,8 +7,11 @@ import lombok.Setter;
 @Setter
 public class InputData {
 
-    /** Идентификатор пользователя Кинопоиска. */
-    private Long kpUserId;
+    /**
+     * Идентификатор пользователя Кинопоиска (из URL профила kinopoisk.ru/user/USER_ID/).
+     * Строка, а не число: id профиля КП может содержать буквы.
+     */
+    private String kpUserId;
 
     /** Путь к директории для лог-файлов. */
     private String logDirectory;

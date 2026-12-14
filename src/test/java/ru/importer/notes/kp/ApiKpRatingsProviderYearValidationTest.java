@@ -84,7 +84,7 @@ class ApiKpRatingsProviderYearValidationTest {
                 "{\"kinopoiskId\":302,\"nameRu\":\"Без года\",\"year\":1972}");
 
         ApiKpRatingsProvider provider = new ApiKpRatingsProvider(mapper, http.restClient, new ApiRateLimiter());
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null);
+        List<MovieData> movies = provider.fetchRatings("1", "token", null);
 
         assertEquals(2, movies.size());
         assertEquals(1997, movies.get(0).getYear(), "валидный год не трогается");
@@ -101,7 +101,7 @@ class ApiKpRatingsProviderYearValidationTest {
                 "{\"kinopoiskId\":303,\"nameRu\":\"Мусор\",\"year\":null}");
 
         ApiKpRatingsProvider provider = new ApiKpRatingsProvider(mapper, http.restClient, new ApiRateLimiter());
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null, null);
+        List<MovieData> movies = provider.fetchRatings("1", "token", null, null);
 
         assertEquals(1, movies.size());
         assertEquals(0, movies.get(0).getYear(), "если в v2.2 год тоже невалидный — остаётся 0");
@@ -115,7 +115,7 @@ class ApiKpRatingsProviderYearValidationTest {
                 null);
 
         ApiKpRatingsProvider provider = new ApiKpRatingsProvider(mapper, http.restClient, new ApiRateLimiter());
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null, null);
+        List<MovieData> movies = provider.fetchRatings("1", "token", null, null);
 
         assertEquals(2, movies.size());
         assertEquals(0, movies.get(0).getYear(), "год остаётся честным 0 при ошибке карточки");
@@ -132,7 +132,7 @@ class ApiKpRatingsProviderYearValidationTest {
                         + "\"endYear\":null,\"type\":\"TV_SERIES\"}");
 
         ApiKpRatingsProvider provider = new ApiKpRatingsProvider(mapper, http.restClient, new ApiRateLimiter());
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null, null);
+        List<MovieData> movies = provider.fetchRatings("1", "token", null, null);
 
         assertEquals(1, movies.size());
         assertEquals(2015, movies.get(0).getYear(), "год сериала должен взяться из startYear");
@@ -167,7 +167,7 @@ class ApiKpRatingsProviderYearValidationTest {
 
         ApiKpRatingsProvider provider = new ApiKpRatingsProvider(mapper, http.restClient, new ApiRateLimiter());
 
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null, null);
+        List<MovieData> movies = provider.fetchRatings("1", "token", null, null);
 
         assertEquals(5, movies.size());
         assertEquals(2020, movies.get(1).getYear());
@@ -188,7 +188,7 @@ class ApiKpRatingsProviderYearValidationTest {
                 "{\"kinopoiskId\":401,\"nameRu\":\"Фильм 401\",\"year\":1984}");
 
         ApiKpRatingsProvider provider = new ApiKpRatingsProvider(mapper, http.restClient, new ApiRateLimiter());
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null, null);
+        List<MovieData> movies = provider.fetchRatings("1", "token", null, null);
 
         assertEquals(1, movies.size());
         assertEquals(1984, movies.get(0).getYear());
@@ -213,7 +213,7 @@ class ApiKpRatingsProviderYearValidationTest {
 
         ApiKpRatingsProvider provider = new ApiKpRatingsProvider(mapper, http.restClient, new ApiRateLimiter());
         List<Integer> batchSizes = new ArrayList<>();
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null,
+        List<MovieData> movies = provider.fetchRatings("1", "token", null,
                 batch -> batchSizes.add(batch.size()));
 
         assertEquals(100, movies.size());

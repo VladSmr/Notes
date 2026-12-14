@@ -35,7 +35,7 @@ class ApiKpRatingsProviderBatchTest {
         }
 
         @Override
-        protected JsonNode fetchPage(Long userId, String apiToken, int page) {
+        protected JsonNode fetchPage(String userId, String apiToken, int page) {
             pagesRequested.incrementAndGet();
             ObjectNode root = om.createObjectNode();
             root.put("totalPages", totalPages);
@@ -59,7 +59,7 @@ class ApiKpRatingsProviderBatchTest {
         StubApiProvider provider = new StubApiProvider(mapper, 100, 3);
 
         List<Integer> batchSizes = new ArrayList<>();
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null, batch -> batchSizes.add(batch.size()));
+        List<MovieData> movies = provider.fetchRatings("1", "token", null, batch -> batchSizes.add(batch.size()));
 
         assertEquals(300, movies.size());
         assertEquals(List.of(100, 200, 300), batchSizes);
@@ -70,7 +70,7 @@ class ApiKpRatingsProviderBatchTest {
         StubApiProvider provider = new StubApiProvider(mapper, 50, 2); // 100 фильмов суммарно
 
         List<Integer> batchSizes = new ArrayList<>();
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null, batch -> batchSizes.add(batch.size()));
+        List<MovieData> movies = provider.fetchRatings("1", "token", null, batch -> batchSizes.add(batch.size()));
 
         // На 100-м фильме колбэк сработает один раз (последний элемент второй страницы).
         assertEquals(100, movies.size());
@@ -80,7 +80,7 @@ class ApiKpRatingsProviderBatchTest {
     @Test
     void fetchRatings_shouldWorkWithoutCallback() {
         StubApiProvider provider = new StubApiProvider(mapper, 100, 2);
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null, null);
+        List<MovieData> movies = provider.fetchRatings("1", "token", null, null);
         assertEquals(200, movies.size());
     }
 
@@ -94,7 +94,7 @@ class ApiKpRatingsProviderBatchTest {
         }
 
         @Override
-        protected JsonNode fetchPage(Long userId, String apiToken, int page) {
+        protected JsonNode fetchPage(String userId, String apiToken, int page) {
             ObjectNode root = om.createObjectNode();
             root.put("totalPages", 1);
             ArrayNode items = root.putArray("items");
@@ -119,7 +119,7 @@ class ApiKpRatingsProviderBatchTest {
     void fetchRatings_shouldDeduplicateByKpIdKeepingFirst() {
         DupStubApiProvider provider = new DupStubApiProvider(mapper);
 
-        List<MovieData> movies = provider.fetchRatings(1L, "token", null, null);
+        List<MovieData> movies = provider.fetchRatings("1", "token", null, null);
 
         // Дубли по kp_id пропускаются: остаётся первый встретившийся.
         assertEquals(2, movies.size());

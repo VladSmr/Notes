@@ -41,7 +41,7 @@ class ApiKpRatingsProviderRealTest {
         String token = token();
         assertNotNull(token, "Set token via -Dkp.api.token=... or KP_API_TOKEN env var");
 
-        List<MovieData> movies = provider.fetchRatings(4845070L, token, null);
+        List<MovieData> movies = provider.fetchRatings("4845070", token, null);
         assertFalse(movies.isEmpty(), "User 4845070 should have at least one rated movie");
 
         System.out.println("TOTAL RATINGS for 4845070: " + movies.size());

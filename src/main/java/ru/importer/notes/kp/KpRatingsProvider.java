@@ -14,19 +14,21 @@ public interface KpRatingsProvider {
     /**
      * Фильмы с оценками пользователя.
      *
+     * @param userId   id профиля КП (строка: может содержать буквы)
      * @param apiToken API-токен (для API-провайдера обязателен, Selenium игнорирует)
      */
-    List<MovieData> fetchRatings(Long userId, String apiToken, ImportProgress progress);
+    List<MovieData> fetchRatings(String userId, String apiToken, ImportProgress progress);
 
     /**
      * Фильмы с оценками, уведомляя о накопленных порциях через {@code onBatch}
      * (например, каждые N фильмов) — для периодического сохранения промежуточного дампа.
      * Базовая реализация просто делегирует без уведомлений.
      *
+     * @param userId    id профиля КП (строка: может содержать буквы)
      * @param apiToken  API-токен (для API-провайдера обязателен, Selenium игнорирует)
      * @param onBatch   колбэк «накоплено N фильмов» (может быть null)
      */
-    default List<MovieData> fetchRatings(Long userId, String apiToken, ImportProgress progress,
+    default List<MovieData> fetchRatings(String userId, String apiToken, ImportProgress progress,
                                          Consumer<List<MovieData>> onBatch) {
         return fetchRatings(userId, apiToken, progress);
     }
@@ -37,19 +39,19 @@ public interface KpRatingsProvider {
      *
      * @return количество оценок или null, если определить не удалось
      */
-    Integer fetchTotalRatings(Long userId, String apiToken);
+    Integer fetchTotalRatings(String userId, String apiToken);
 
     /**
      * Предварительная проверка доступа к источнику пробным запросом (первая страница
      * оценок). Вызывается перед стартом парсинга в способе API. Реализации без токена
      * (Selenium/CSV) ничего не делают.
      *
-     * @param userId   id профиля КП
+     * @param userId   id профиля КП (строка: может содержать буквы)
      * @param apiToken API-токен (для API-провайдера обязателен)
      * @throws org.springframework.web.client.RestClientResponseException при 401/403
      *         (невалидный/запрещённый токен) — ошибка не ретраится
      */
-    default void validateToken(Long userId, String apiToken) {
+    default void validateToken(String userId, String apiToken) {
     }
 
 }

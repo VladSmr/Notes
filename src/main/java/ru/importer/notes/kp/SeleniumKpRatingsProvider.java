@@ -29,12 +29,12 @@ public class SeleniumKpRatingsProvider implements KpRatingsProvider {
     }
 
     @Override
-    public List<MovieData> fetchRatings(Long userId, String apiToken, ImportProgress progress) {
+    public List<MovieData> fetchRatings(String userId, String apiToken, ImportProgress progress) {
         return fetchRatings(userId, apiToken, progress, null);
     }
 
     @Override
-    public List<MovieData> fetchRatings(Long userId, String apiToken, ImportProgress progress,
+    public List<MovieData> fetchRatings(String userId, String apiToken, ImportProgress progress,
                                         Consumer<List<MovieData>> onBatch) {
         WebDriver driver = authManager.getDriver();
         if (driver == null) {
@@ -85,7 +85,7 @@ public class SeleniumKpRatingsProvider implements KpRatingsProvider {
     }
 
     @Override
-    public Integer fetchTotalRatings(Long userId, String apiToken) {
+    public Integer fetchTotalRatings(String userId, String apiToken) {
         WebDriver driver = authManager.getDriver();
         if (driver == null) {
             return null;

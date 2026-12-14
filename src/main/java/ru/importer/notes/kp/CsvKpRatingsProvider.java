@@ -9,7 +9,7 @@ import ru.importer.notes.log.LogFileService;
 import ru.importer.notes.movie.ImportProgress;
 
 /**
- * Источник этапа «Проставление»: читает оценки из выбранного дампа
+ * Источник этапа «Оценка»: читает оценки из выбранного дампа
  * (kp-ratings-{userId}-{метод}.csv или старый kp-ratings.csv; выбор файла — в
  * {@link LogFileService}, способ {@code saved}).
  * Возвращает все строки-фильмы дампа (с валидным kp_id); строки-мусор без kp_id
@@ -64,7 +64,7 @@ public class CsvKpRatingsProvider implements KpRatingsProvider {
     }
 
     @Override
-    public List<MovieData> fetchRatings(Long userId, String apiToken, ImportProgress progress) {
+    public List<MovieData> fetchRatings(String userId, String apiToken, ImportProgress progress) {
         List<String[]> rows = logFile.readKpDump();
         List<MovieData> movies = new ArrayList<>();
         if (rows == null) {
@@ -98,7 +98,7 @@ public class CsvKpRatingsProvider implements KpRatingsProvider {
     }
 
     @Override
-    public Integer fetchTotalRatings(Long userId, String apiToken) {
+    public Integer fetchTotalRatings(String userId, String apiToken) {
         List<String[]> rows = logFile.readKpDump();
         if (rows == null) {
             return null;

@@ -94,7 +94,7 @@ class KpDumpWriterTest {
             assertEquals(9, row.length, "формат — 9 колонок");
         }
 
-        List<MovieData> readBack = new CsvKpRatingsProvider(logFile).fetchRatings(1L, null, null);
+        List<MovieData> readBack = new CsvKpRatingsProvider(logFile).fetchRatings("1", null, null);
         assertEquals(7, readBack.size());
         assertEquals(MovieStatus.RATED, readBack.get(0).getStatus());
         assertEquals(MovieStatus.RATED_AMBIGUOUS, readBack.get(1).getStatus());
@@ -115,7 +115,7 @@ class KpDumpWriterTest {
         // должны попасть в перезаписываемый дамп.
         logFile.saveKpDump("Волчья яма 22013;Wolf Creek 2;;2003;8;777;;;");
 
-        List<MovieData> movies = new CsvKpRatingsProvider(logFile).fetchRatings(1L, null, null);
+        List<MovieData> movies = new CsvKpRatingsProvider(logFile).fetchRatings("1", null, null);
         writer.saveKpDumpSafely(movies);
 
         List<String[]> rows = logFile.readKpDump();

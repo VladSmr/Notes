@@ -28,7 +28,7 @@ class KpRatingsPageParser {
     static final Pattern PLAIN_YEAR = Pattern.compile("\\b" + KpYearValidator.YEAR_RANGE_REGEX + "\\b");
     private static final Pattern EN_TITLE_IN_PARENS = Pattern.compile("^.+?\\((.+?)\\)$");
     private static final Pattern FILM_ID_PATTERN = Pattern.compile("/(?:film|series)/(\\d+)");
-    private static final String VOTES_URL = "https://www.kinopoisk.ru/user/%d/movies/voted-watched/";
+    private static final String VOTES_URL = "https://www.kinopoisk.ru/user/%s/movies/voted-watched/";
     /**
      * Год в скобках («Название (2021)») — только из валидного диапазона {@link KpYearValidator}.
      */
@@ -75,7 +75,7 @@ class KpRatingsPageParser {
      *
      * @return количество оценок или null, если страница не загрузилась / счётчик не виден
      */
-    Integer fetchTotalRatings(WebDriver driver, Long userId) {
+    Integer fetchTotalRatings(WebDriver driver, String userId) {
         try {
             driver.get(String.format(VOTES_URL, userId));
             long deadline = System.currentTimeMillis() + 15_000;

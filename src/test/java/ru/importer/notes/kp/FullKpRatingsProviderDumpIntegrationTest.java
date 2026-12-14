@@ -43,7 +43,7 @@ class FullKpRatingsProviderDumpIntegrationTest {
     void setUp() {
         logFileService = new LogFileService();
         logFileService.setLogDir(tempDir.toString());
-        logFileService.setKpDumpName(7L, "full");
+        logFileService.setKpDumpName("7", "full");
     }
 
     /**
@@ -59,7 +59,7 @@ class FullKpRatingsProviderDumpIntegrationTest {
     private KpNotesImporter mockNotesImporter(List<MovieData> films) {
         KpNotesImporter importer = mock(KpNotesImporter.class);
         doReturn(new ArrayList<>(films))
-                .when(importer).getNotes(any(), eq(7L), any(), any());
+                .when(importer).getNotes(any(), eq("7"), any(), any());
         return importer;
     }
 
@@ -88,7 +88,7 @@ class FullKpRatingsProviderDumpIntegrationTest {
         ImportProgress progress = new ImportProgress();
         List<MovieData> result = provider(mockNotesImporter(List.of(seleniumMovie)),
                                           mock(ApiFilmCardEnricher.class))
-                .fetchRatings(7L, "token", progress, movies -> { });
+                .fetchRatings("7", "token", progress, movies -> { });
 
         MovieData film777 = result.stream()
                 .filter(m -> m.getKpId() != null && m.getKpId().equals(777L))
@@ -111,7 +111,7 @@ class FullKpRatingsProviderDumpIntegrationTest {
         ImportProgress progress = new ImportProgress();
         List<MovieData> result = provider(mockNotesImporter(List.of()),
                                           mock(ApiFilmCardEnricher.class))
-                .fetchRatings(7L, "token", progress, movies -> { });
+                .fetchRatings("7", "token", progress, movies -> { });
 
         MovieData film999 = result.stream()
                 .filter(m -> m.getKpId() != null && m.getKpId().equals(999L))
@@ -135,7 +135,7 @@ class FullKpRatingsProviderDumpIntegrationTest {
         ImportProgress progress = new ImportProgress();
         List<MovieData> result = provider(mockNotesImporter(List.of(newMovie)),
                                           mock(ApiFilmCardEnricher.class))
-                .fetchRatings(7L, "token", progress, movies -> { });
+                .fetchRatings("7", "token", progress, movies -> { });
 
         MovieData film888 = result.stream()
                 .filter(m -> m.getKpId() != null && m.getKpId().equals(888L))
@@ -160,7 +160,7 @@ class FullKpRatingsProviderDumpIntegrationTest {
         ImportProgress progress = new ImportProgress();
         List<MovieData> result = provider(mockNotesImporter(List.of(seleniumMovie)),
                                           mock(ApiFilmCardEnricher.class))
-                .fetchRatings(7L, "token", progress, movies -> { });
+                .fetchRatings("7", "token", progress, movies -> { });
 
         MovieData film777 = result.stream()
                 .filter(m -> m.getKpId() != null && m.getKpId().equals(777L))
@@ -186,10 +186,10 @@ class FullKpRatingsProviderDumpIntegrationTest {
         AtomicInteger callCount = new AtomicInteger(0);
 
         List<MovieData> result = provider(mockImporter, mock(ApiFilmCardEnricher.class))
-                .fetchRatings(7L, "token", progress, movies -> callCount.incrementAndGet());
+                .fetchRatings("7", "token", progress, movies -> callCount.incrementAndGet());
 
         // (1) getNotes вызван с реальным драйвером, progress, и onBatch=null (Selenium-фаза не пишет).
-        verify(mockImporter).getNotes(any(WebDriver.class), eq(7L), any(), argThat(Objects::isNull));
+        verify(mockImporter).getNotes(any(WebDriver.class), eq("7"), any(), argThat(Objects::isNull));
         // (2) onBatch вызван хотя бы 1 раз (после merge или в обогащении).
         assertTrue(callCount.get() >= 1,
                    "onBatch должен быть вызван хотя бы 1 раз (после merge или в обогащении)");
@@ -227,7 +227,7 @@ class FullKpRatingsProviderDumpIntegrationTest {
 
         try {
             provider(mockNotesImporter(seleniumMovies), mockEnricher)
-                    .fetchRatings(7L, "token", progress, movies -> {
+                    .fetchRatings("7", "token", progress, movies -> {
                         callCount.incrementAndGet();
                         batches.add(new ArrayList<>(movies));
                     });

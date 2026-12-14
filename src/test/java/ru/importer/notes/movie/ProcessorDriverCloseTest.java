@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -57,15 +58,16 @@ class ProcessorDriverCloseTest {
         ProcessCoordinator coordinator = new ProcessCoordinator();
 
         KpRatingsProvider apiProvider = providerWithKey("api");
-        when(apiProvider.fetchRatings(eq(7L), eq("token"), any(ImportProgress.class), any()))
+        when(apiProvider.fetchRatings(eq("7"), eq("token"), any(ImportProgress.class), any()))
                 .thenReturn(List.of(new MovieData()));
 
         Processor processor = new Processor(authManager, exporter, List.of(apiProvider), logFile, progress, coordinator);
 
-        String view = processor.startParsing(7L, "C:\\tmp", "api", "token", 25, new ExtendedModelMap());
+        String view = processor.startParsing("7", "C:\\tmp", "api", "token", 25, new ExtendedModelMap());
 
         assertEquals("importing-parsing", view);
         awaitStageCompleted(progress, 5000);
+        awaitCoordinatorReleased(coordinator, 5000);
 
         assertEquals("parsing", progress.getCompletedStage());
         assertFalse(coordinator.isRunning());
@@ -101,10 +103,11 @@ class ProcessorDriverCloseTest {
 
         Processor processor = new Processor(authManager, exporter, List.of(seleniumProvider), logFile, progress, coordinator);
 
-        String view = processor.startParsing(7L, "C:\\tmp", "selenium", null, 25, new ExtendedModelMap());
+        String view = processor.startParsing("7", "C:\\tmp", "selenium", null, 25, new ExtendedModelMap());
 
         assertEquals("importing-parsing", view);
         awaitStageCompleted(progress, 5000);
+        awaitCoordinatorReleased(coordinator, 5000);
 
         assertEquals("parsing", progress.getCompletedStage());
         AppResult result = progress.getResult();
@@ -124,7 +127,7 @@ class ProcessorDriverCloseTest {
         when(logFile.selectKpDumpFile()).thenReturn(true);
 
         KpRatingsProvider savedProvider = providerWithKey("saved");
-        when(savedProvider.fetchRatings(eq(0L), isNull(), any(ImportProgress.class)))
+        when(savedProvider.fetchRatings(eq("0"), isNull(), any(ImportProgress.class)))
                 .thenReturn(List.of(new MovieData()));
 
         ImportProgress progress = new ImportProgress();
@@ -135,9 +138,93 @@ class ProcessorDriverCloseTest {
 
         assertEquals("importing-proset", view);
         awaitStageCompleted(progress, 5000);
+        awaitCoordinatorReleased(coordinator, 5000);
 
         assertEquals("proset", progress.getCompletedStage());
         assertFalse(coordinator.isRunning());
+        verify(authManager).closeDriver();
+    }
+
+    /**
+     * Ждёт освобождения слота координатора (coordinator.finish() вызван в finally
+     * фонового потока ПОСЛЕ progress.complete(), поэтому одного awaitStageCompleted
+     * недостаточно для детерминированной проверки).
+     */
+    private static void awaitCoordinatorReleased(ProcessCoordinator coordinator, long timeoutMs) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (coordinator.isRunning()) {
+            if (System.currentTimeMillis() > deadline) {
+                throw new IllegalStateException("Слот координатора не освобождён за отведённое время");
+            }
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Ожидание освобождения слота прервано", e);
+            }
+        }
+    }
+
+    /**
+     * closeDriver бросает исключение в фоновом потоке парсинга — coordinator.finish()
+     * всё равно вызван (вложенный finally), слот координатора освобождён.
+     */
+    @Test
+    void parsingCloseDriverFails_stillFreesCoordinator() {
+        AuthManager authManager = mock(AuthManager.class);
+        doThrow(new IllegalStateException("закрытие драйвера не удалось")).when(authManager).closeDriver();
+        ImdbNotesExporter exporter = mock(ImdbNotesExporter.class);
+        LogFileService logFile = mock(LogFileService.class);
+        ImportProgress progress = new ImportProgress();
+        ProcessCoordinator coordinator = new ProcessCoordinator();
+
+        KpRatingsProvider apiProvider = providerWithKey("api");
+        when(apiProvider.fetchRatings(eq("7"), eq("token"), any(ImportProgress.class), any()))
+                .thenReturn(List.of(new MovieData()));
+
+        Processor processor = new Processor(authManager, exporter, List.of(apiProvider), logFile, progress, coordinator);
+
+        String view = processor.startParsing("7", "C:\\tmp", "api", "token", 25, new ExtendedModelMap());
+
+        assertEquals("importing-parsing", view);
+        awaitStageCompleted(progress, 5000);
+        awaitCoordinatorReleased(coordinator, 5000);
+
+        assertEquals("parsing", progress.getCompletedStage());
+        assertFalse(coordinator.isRunning(), "сбой closeDriver не должен оставить слот координатора занятым");
+        verify(authManager).closeDriver();
+    }
+
+    /**
+     * closeDriver бросает исключение в фоновом потоке проставления — coordinator.finish()
+     * всё равно вызван (вложенный finally), слот координатора освобождён.
+     */
+    @Test
+    void prosetCloseDriverFails_stillFreesCoordinator() {
+        AuthManager authManager = mock(AuthManager.class);
+        when(authManager.getDriver()).thenReturn(mock(WebDriver.class));
+        when(authManager.isLoggedIn()).thenReturn(true);
+        doThrow(new IllegalStateException("закрытие драйвера не удалось")).when(authManager).closeDriver();
+        ImdbNotesExporter exporter = mock(ImdbNotesExporter.class);
+        LogFileService logFile = mock(LogFileService.class);
+        when(logFile.selectKpDumpFile()).thenReturn(true);
+
+        KpRatingsProvider savedProvider = providerWithKey("saved");
+        when(savedProvider.fetchRatings(eq("0"), isNull(), any(ImportProgress.class)))
+                .thenReturn(List.of(new MovieData()));
+
+        ImportProgress progress = new ImportProgress();
+        ProcessCoordinator coordinator = new ProcessCoordinator();
+        Processor processor = new Processor(authManager, exporter, List.of(savedProvider), logFile, progress, coordinator);
+
+        String view = processor.startProset("C:\\tmp", new ExtendedModelMap());
+
+        assertEquals("importing-proset", view);
+        awaitStageCompleted(progress, 5000);
+        awaitCoordinatorReleased(coordinator, 5000);
+
+        assertEquals("proset", progress.getCompletedStage());
+        assertFalse(coordinator.isRunning(), "сбой closeDriver не должен оставить слот координатора занятым");
         verify(authManager).closeDriver();
     }
 

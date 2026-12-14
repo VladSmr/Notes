@@ -18,7 +18,7 @@ import ru.importer.notes.log.LogFileService;
 import ru.importer.notes.util.ErrorFormatter;
 
 /**
- * Этап «Проставление» (только IMDB, источник — дамп kp-ratings-{userId}-{метод}.csv или
+ * Этап «Оценка» (только IMDB, источник — дамп kp-ratings-{userId}-{метод}.csv или
  * старый kp-ratings.csv): подготовка браузера IMDB и фоновое проставление оценок из дампа.
  * Подготовка браузера сериализуется через {@code browserLock} — общий с этапом «Парсинг»
  * объект (см. {@link Processor}); слот {@link ProcessCoordinator} занимается перед стартом
@@ -51,7 +51,7 @@ class ProsettingStage {
         this.browserLock = browserLock;
     }
 
-    /** Подготовка проставления: директория, наличие дампа, браузер IMDB и страница входа. */
+    /** Подготовка оценки: директория, наличие дампа, браузер IMDB и страница входа. */
     String prepareProsetting(String logDirectory, Model model) {
         if (coordinator.isRunning()) {
             model.addAttribute(ERROR_MESSAGE, "Процесс уже идёт (этап: " + coordinator.getStage()
@@ -80,7 +80,7 @@ class ProsettingStage {
     }
 
     /**
-     * Запускает этап «Проставление» в фоновом потоке; при отсутствии входа в IMDB
+     * Запускает этап «Оценка» в фоновом потоке; при отсутствии входа в IMDB
      * возвращает на страницу входа. Слот координатора занимается только после всех
      * проверок; освобождается в {@code finally} фонового потока.
      */
@@ -134,10 +134,10 @@ class ProsettingStage {
     private void runProsetAsync(WebDriver driver, KpRatingsProvider provider) {
         List<MovieData> movies = null;
         try {
-            log.info("=== Проставление начато ===");
-            movies = provider.fetchRatings(0L, null, progress);
+            log.info("=== Оценка начата ===");
+            movies = provider.fetchRatings("0", null, progress);
             if (movies.isEmpty()) {
-                log.error("Проставление остановлено: дамп пуст");
+                log.error("Оценка остановлена: дамп пуст");
                 AppResult errorResult = new AppResult();
                 errorResult.setErrorMessage("Дамп " + logFile.getKpDumpFileName() + " пуст или не содержит строк.");
                 progress.complete(STAGE_PROSET, errorResult);
@@ -151,9 +151,9 @@ class ProsettingStage {
 
             AppResult appResult = processor.buildResult(movies);
             progress.complete(STAGE_PROSET, appResult);
-            log.info("=== Проставление завершено ===");
+            log.info("=== Оценка завершена ===");
         } catch (Exception e) {
-            log.error("Проставление провалилось: {}", e.getMessage(), e);
+            log.error("Оценка провалилась: {}", e.getMessage(), e);
             try {
                 if (movies != null && !movies.isEmpty()) {
                     dumpWriter.saveKpDumpSafely(movies);
@@ -165,11 +165,16 @@ class ProsettingStage {
             errorResult.setErrorDetails(ErrorFormatter.format(e));
             progress.complete(STAGE_PROSET, errorResult);
         } finally {
-            // Браузер закрывается в любом исходе, чтобы профиль Chrome не остался заблокированным.
-            synchronized (browserLock) {
-                authManager.closeDriver();
+            // Браузер закрывается в любом исходе, чтобы профиль Chrome не остался заблокированным;
+            // сбой закрытия не должен пропустить coordinator.finish() — иначе слот координатора
+            // останется занятым навсегда («Процесс уже идёт»).
+            try {
+                synchronized (browserLock) {
+                    authManager.closeDriver();
+                }
+            } finally {
+                coordinator.finish();
             }
-            coordinator.finish();
         }
     }
 
